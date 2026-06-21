@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Blunder - Chess Spaced Repetition Trainer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- chess.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css?v=1.0.1">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <header class="app-header">
+            <div class="logo">
+                <i data-lucide="zap" class="logo-icon animate-pulse"></i>
+                <h1>My Blunder</h1>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn btn-icon" title="Toggle theme">
+                    <i data-lucide="sun" id="theme-icon-sun"></i>
+                    <i data-lucide="moon" id="theme-icon-moon" class="hidden"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Panel: Import & Stats -->
+            <section class="panel left-panel">
+                <div class="panel-header">
+                    <i data-lucide="user"></i>
+                    <h2>Lichess Import</h2>
+                </div>
+                <div class="panel-body">
+                    <!-- Active User Badge -->
+                    <div id="active-user-badge" class="active-user-badge hidden">
+                        <div class="active-user-info">
+                            <i data-lucide="user-check"></i>
+                            <span>Active: <strong id="active-username"></strong></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lichess-username">Lichess Username</label>
+                        <div class="input-group">
+                            <input type="text" id="lichess-username" placeholder="e.g., MagnusCarlsen" autocomplete="off">
+                            <button id="btn-fetch" class="btn btn-primary">
+                                <i data-lucide="search"></i>
+                                <span>Fetch</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="games-limit">Games to Scan: <span id="limit-val">20</span></label>
+                        <input type="range" id="games-limit" min="10" max="100" step="10" value="20">
+                    </div>
+
+                    <!-- Fetching Status / Progress -->
+                    <div id="fetch-progress-container" class="hidden">
+                        <div class="progress-info">
+                            <span id="fetch-status">Fetching...</span>
+                            <span id="fetch-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div id="fetch-progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Summary -->
+                <div class="panel-header mt-6">
+                    <i data-lucide="bar-chart-2"></i>
+                    <h2>Training Stats</h2>
+                </div>
+                <div class="panel-body">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-num" id="stat-due">0</span>
+                            <span class="stat-label">Due Today</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-num" id="stat-total">0</span>
+                            <span class="stat-label">Total Puzzles</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-num" id="stat-mastered">0</span>
+                            <span class="stat-label">Mastered</span>
+                        </div>
+                    </div>
+                    <button id="btn-reset-db" class="btn-reset">
+                        <i data-lucide="trash-2"></i>
+                        <span>Clear Database</span>
+                    </button>
+                    <a href="https://ko-fi.com/myblunder" target="_blank" class="btn-kofi">
+                        <i data-lucide="coffee"></i>
+                        <span>Support the Project</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Center Panel: The Game / Chess Board -->
+            <section class="panel center-panel">
+                <!-- Game Info Header -->
+                <div class="game-meta-header" id="game-meta-header">
+                    <div class="game-players" id="game-players">
+                        <span class="player white-player">White Player (1800)</span>
+                        <span class="vs">vs</span>
+                        <span class="player black-player">Black Player (1750)</span>
+                    </div>
+                    <div class="game-link-container">
+                        <a href="#" id="game-lichess-link" target="_blank" class="game-link" title="Open original game on Lichess">
+                            <span>Lichess Game</span>
+                            <i data-lucide="external-link"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Chessboard Container -->
+                <div class="chessboard-wrapper">
+                    <div class="board-coordinates-y left-coords">
+                        <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+                    </div>
+                    <div id="board" class="chessboard">
+                        <!-- Squares and pieces will be generated dynamically by JS -->
+                    </div>
+                    <div class="board-coordinates-x bottom-coords">
+                        <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+                    </div>
+                </div>
+
+                <!-- Prompt & Feedback -->
+                <div class="prompt-container">
+                    <div id="puzzle-instruction" class="instruction">
+                        Enter your Lichess username on the left to scan for blunders and start training!
+                    </div>
+                    <div id="feedback-message" class="feedback-msg hidden">
+                        <!-- Success or hint messages -->
+                    </div>
+                </div>
+
+                <!-- Training Controls -->
+                <div class="training-controls hidden" id="training-controls">
+                    <button id="btn-hint" class="btn btn-secondary">
+                        <i data-lucide="help-circle"></i>
+                        <span>Hint</span>
+                    </button>
+                    <button id="btn-solution" class="btn btn-secondary">
+                        <i data-lucide="eye"></i>
+                        <span>Show Solution</span>
+                    </button>
+                    <button id="btn-skip" class="btn btn-ghost">
+                        <i data-lucide="chevrons-right"></i>
+                        <span>Skip</span>
+                    </button>
+                </div>
+                
+                <!-- Success Review controls (shown after solving/solution) -->
+                <div class="review-controls hidden" id="review-controls">
+                    <p class="review-title">How easy was this to solve?</p>
+                    <div class="rating-buttons">
+                        <button class="btn btn-rate btn-danger" data-rating="1">
+                            <span>Hard</span>
+                        </button>
+                        <button class="btn btn-rate btn-warning" data-rating="3">
+                            <span>Medium</span>
+                        </button>
+                        <button class="btn btn-rate btn-success" data-rating="5">
+                            <span>Easy</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Welcome Info Section -->
+                <div id="welcome-info" class="welcome-info">
+                    <h3>How it works</h3>
+                    <div class="steps-container">
+                        <div class="step-card">
+                            <i data-lucide="search"></i>
+                            <h4>1. Import Games</h4>
+                            <p>Type in your Lichess handle. We scan your standard chess history.</p>
+                        </div>
+                        <div class="step-card">
+                            <i data-lucide="cpu"></i>
+                            <h4>2. Find Blunders</h4>
+                            <p>We look for games with computer analysis and find moves flagged as "Blunder" by Stockfish.</p>
+                        </div>
+                        <div class="step-card">
+                            <i data-lucide="calendar"></i>
+                            <h4>3. Train & Master</h4>
+                            <p>Solve your own blunders. The SM-2 spaced-repetition schedules reviews to patch your blindspots.</p>
+                        </div>
+                    </div>
+                    <div class="pro-tip">
+                        <i data-lucide="lightbulb" class="text-warning"></i>
+                        <span><strong>Pro Tip:</strong> Only games analyzed on Lichess can be imported. If you get 0 blunders, open a game on Lichess, click "Request computer analysis", and fetch again!</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Active List / History -->
+            <section class="panel right-panel">
+                <div class="panel-header">
+                    <i data-lucide="database"></i>
+                    <h2>Blunder Library</h2>
+                </div>
+                <div class="panel-body flex-grow">
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="due">Due Queue</button>
+                        <button class="tab-btn" data-tab="all">All Puzzles</button>
+                    </div>
+                    <div class="tab-content" id="tab-due-content">
+                        <div class="puzzle-list" id="due-puzzle-list">
+                            <div class="list-empty">
+                                <i data-lucide="check-circle-2"></i>
+                                <p>No blunders due for review today!</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-content hidden" id="tab-all-content">
+                        <div class="puzzle-list" id="all-puzzle-list">
+                            <div class="list-empty">
+                                <i data-lucide="info"></i>
+                                <p>Fetch games to build your blunder database.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Main JavaScript Application -->
+    <script src="index.js?v=1.0.1"></script>
+</body>
+</html>
